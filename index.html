@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro-Product Tech: Derivatives in FFB Post-Harvest Respiration</title>
+    <!-- Tailwind CSS for modern, clean styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #111827 0%, #064e3b 100%);
+        }
+    </style>
+</head>
+<body class="gradient-bg text-gray-100 min-h-screen font-sans antialiased">
+
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- Header -->
+        <header class="text-center mb-10 border-b border-emerald-800 pb-6">
+            <span class="bg-emerald-500/20 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">
+                Agro Product Technology & Mathematics
+            </span>
+            <h1 class="text-3xl md:text-4xl font-bold mt-3 text-white">
+                Visualizing Post-Harvest Respiration Rates in Malaysian Oil Palm FFB
+            </h1>
+            <p class="text-gray-400 mt-2 max-w-2xl mx-auto text-sm md:text-base">
+                An interactive application demonstrating how derivatives ($f'(x)$) monitor the spoilage and sugar depletion rates of Fresh Fruit Bunches post-harvest.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Panel: Bioscience Problem & Formulas -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-gray-900/80 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                    <h2 class="text-xl font-semibold text-emerald-400 mb-3">The Bioscience Problem</h2>
+                    <p class="text-gray-300 text-sm leading-relaxed mb-4">
+                        In Malaysia's palm oil sector, once a Fresh Fruit Bunch (FFB) is harvested, its cells remain alive and undergo <strong>respiration</strong>. They consume stored glucose ($C_6H_{12}O_6$) to stay alive, releasing $CO_2$ and heat. 
+                    </p>
+                    <p class="text-gray-300 text-sm leading-relaxed">
+                        Rapid respiration causes rapid weight loss and triggers the breakdown of lipids into Free Fatty Acids (FFA), severely lowering oil quality. Tracking the <strong>instantaneous rate of change</strong> helps processing plants optimize milling schedules.
+                    </p>
+                    <div class="mt-4 pt-3 border-t border-gray-800 text-xs text-gray-400">
+                        <span class="font-semibold block text-gray-300">Data Reference Model:</span>
+                        Based on typical tropical post-harvest physiology profiles recorded by the <em>Malaysian Palm Oil Board (MPOB) Simulation Models</em> and food preservation kinetics.
+                    </div>
+                </div>
+
+                <!-- Mathematical Modeling Block -->
+                <div class="bg-gray-900/80 p-6 rounded-2xl border border-gray-800 shadow-xl space-y-4">
+                    <h2 class="text-xl font-semibold text-emerald-400">Mathematical Modeling</h2>
+                    
+                    <div>
+                        <span class="text-xs font-semibold text-gray-400 uppercase block mb-1">Glucose Concentration $f(x)$</span>
+                        <div class="bg-gray-950 p-3 rounded-lg border border-emerald-950 text-center font-mono text-emerald-300 text-sm">
+                            $f(x) = 150 \cdot e^{-0.04x}$
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Where $x$ = hours post-harvest, and $f(x)$ = glucose remaining (mg/g FFB).</p>
+                    </div>
+
+                    <div>
+                        <span class="text-xs font-semibold text-gray-400 uppercase block mb-1">The Derivative $f'(x)$ (Rate of Change)</span>
+                        <div class="bg-gray-950 p-3 rounded-lg border border-emerald-950 text-center font-mono text-amber-300 text-sm">
+                            $f'(x) = -6 \cdot e^{-0.04x}$
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">Calculated via the Chain Rule. It yields the instantaneous depletion rate (mg/g/hour) at hour $x$.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Interactive Graph & Click Analytics -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Chart Canvas Container -->
+                <div class="bg-gray-900/80 p-6 rounded-2xl border border-gray-800 shadow-xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-white">Interactive Spoilage Curve</h2>
+                        <span class="text-xs bg-amber-500/10 text-amber-400 px-2.5 py-1 rounded-md border border-amber-500/20">
+                            💡 Click anywhere on the curve!
+                        </span>
+                    </div>
+                    <div class="relative h-72 md:h-96 w-full">
+                        <canvas id="respirationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Dynamic Click Output Block -->
+                <div id="outputBlock" class="bg-emerald-950/40 border border-emerald-800/60 p-6 rounded-2xl transition-all duration-300 shadow-xl opacity-80">
+                    <h3 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider mb-2">Calculated Derivative Metrics</h3>
+                    <div id="placeholderText" class="text-gray-400 text-sm italic">
+                        Click on a data point on the graph above to isolate a specific hour and calculate its exact derivative value.
+                    </div>
+                    <div id="realOutput" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                            <span class="block text-xs text-gray-400">Selected Time ($x$)</span>
+                            <span id="outHour" class="text-2xl font-bold text-white">-</span>
+                        </div>
+                        <div class="bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                            <span class="block text-xs text-gray-400">Glucose Left ($f(x)$)</span>
+                            <span id="outGlucose" class="text-2xl font-bold text-emerald-400">-</span>
+                        </div>
+                        <div class="bg-gray-900/60 p-3 rounded-xl border border-gray-800">
+                            <span class="block text-xs text-gray-400">Depletion Rate ($f'(x)$)</span>
+                            <span id="outRate" class="text-2xl font-bold text-amber-400">-</span>
+                        </div>
+                        <div class="md:col-span-3 bg-gray-900/90 p-4 rounded-xl border border-emerald-900/50 mt-2">
+                            <span class="block text-xs font-bold text-emerald-400 uppercase mb-1">What this means for the Factory Manager:</span>
+                            <p id="outLayman" class="text-sm text-gray-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="text-center text-xs text-gray-500 mt-12 pt-4 border-t border-gray-900">
+            Agro-Product Technology Math Simulation • Developed for Academic Demonstration using Chart.js v4.
+        </footer>
+    </div>
+
+    <!-- Application JavaScript Logical Layer -->
+    <script>
+        // Generate realistic physiological exponential decay data points
+        const hours = Array.from({length: 49}, (_, i) => i); // 0 to 48 hours post-harvest
+        const glucoseValues = hours.map(x => 150 * Math.exp(-0.04 * x));
+        
+        // Calculate the actual instantaneous derivative f'(x) = -6 * e^(-0.04x)
+        const calculateDerivative = (x) => -6 * Math.exp(-0.04 * x);
+
+        // Setup Chart.js Graphic Interface
+        const ctx = document.getElementById('respirationChart').getContext('2d');
+        
+        const respirationChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: hours,
+                datasets: [{
+                    label: 'Glucose Concentration f(x) (mg/g)',
+                    data: glucoseValues,
+                    borderColor: '#10b981', // emerald-500
+                    borderWidth: 3,
+                    backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                    fill: true,
+                    tension: 0.2,
+                    pointBackgroundColor: '#10b981',
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#f59e0b', // amber-500
+                    pointRadius: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#9ca3af', font: { size: 12 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Glucose level: ${context.parsed.y.toFixed(2)} mg/g`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Hours Post-Harvest (x)', color: '#9ca3af' },
+                        grid: { color: '#1f2937' },
+                        ticks: { color: '#9ca3af' }
+                    },
+                    y: {
+                        title: { display: true, text: 'Glucose Content (mg/g)', color: '#9ca3af' },
+                        grid: { color: '#1f2937' },
+                        ticks: { color: '#9ca3af' },
+                        min: 0
+                    }
+                },
+                // Trigger action when user clicks data graph nodes
+                onClick: (e, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const selectedHour = hours[index];
+                        const selectedGlucose = glucoseValues[index];
+                        const currentRate = calculateDerivative(selectedHour);
+                        
+                        updateMetricsUI(selectedHour, selectedGlucose, currentRate);
+                    }
+                }
+            }
+        });
+
+        // Update the analytical DOM panel with mathematical and layman insights
+        function updateMetricsUI(x, fx, dfx) {
+            document.getElementById('placeholderText').classList.add('hidden');
+            const outputBox = document.getElementById('outputBlock');
+            const realOutput = document.getElementById('realOutput');
+            
+            outputBox.classList.remove('opacity-80', 'bg-emerald-950/40');
+            outputBox.classList.add('bg-emerald-900/30', 'border-amber-500/40');
+            realOutput.classList.remove('hidden');
+
+            document.getElementById('outHour').innerText = `${x} Hours`;
+            document.getElementById('outGlucose').innerText = `${fx.toFixed(2)} mg/g`;
+            document.getElementById('outRate').innerText = `${dfx.toFixed(3)} mg/g/hr`;
+
+            // Layman context adaptations based on dynamic rates of decay
+            let interpretation = "";
+            const absRate = Math.abs(dfx);
+
+            if (x === 0) {
+                interpretation = `The fruit has just been cut! The degradation process is theoretically at its peak speed (${absRate.toFixed(2)} mg/g per hour). Immediate transport to the mill is vital before this initial energy burst consumes critical tissue assets.`;
+            } else if (x <= 12) {
+                interpretation = `At hour ${x}, the FFB is breathing heavily. It is aggressively burning off ${absRate.toFixed(2)} mg of glucose every single hour. This cellular stress signals that internal heat is accumulating in the transport truck, accelerating enzymatic spoilage right now.`;
+            } else if (x <= 24) {
+                interpretation = `You are approaching a full day post-harvest. The depletion speed has slowed down slightly to ${absRate.toFixed(2)} mg/g/hour simply because the easily accessible sugars are running out. However, the breakdown of structural lipids is likely starting, which threatens oil quality.`;
+            } else {
+                interpretation = `Past 24 hours, the respiration rate drops lower (${absRate.toFixed(2)} mg/g/hour), not because the fruit is safe, but because the biological material is exhausted. At this stage, severe degradation of product quality has likely occurred.`;
+            }
+
+            document.getElementById('outLayman').innerHTML = interpretation;
+        }
+    </script>
+
+    <!-- MathJax for rendering pretty LaTeX formulas within the DOM -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</body>
+</html>
